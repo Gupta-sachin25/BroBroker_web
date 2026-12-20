@@ -1,0 +1,28 @@
+# Render Blueprint for the BroBroker API (FastAPI + LightGBM model).
+# The frontend is deployed separately on Vercel (see frontend/vercel.json).
+services:
+  - type: web
+    name: brobroker-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # Python is pinned to 3.13 via .python-version (the ML stack is pinned to match the saved model).
+      - key: MONGO_URL        # MongoDB Atlas connection string (mongodb+srv://...)
+        sync: false
+      - key: DB_NAME
+        value: brobroker
+      - key: JWT_SECRET       # generated once; keeps logins valid across restarts
+        generateValue: true
+      - key: CORS_ORIGINS     # your Vercel URL, e.g. https://brobroker.vercel.app
+        sync: false
+      - key: APP_URL          # same Vercel URL
+        sync: false
+      # Optional AI assistant (the app works without it using data-only replies):
+      # - key: LLM_PROVIDER   # gemini | groq | openrouter
+      #   value: gemini
+      # - key: GEMINI_API_KEY
+      #   sync: false
