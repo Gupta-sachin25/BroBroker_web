@@ -25,7 +25,8 @@ export function Suggest({ id, value, onChange, options, placeholder, testid, cla
         autoComplete="off" autoCorrect="off" role="combobox" aria-expanded={open && shown.length > 0} aria-controls={uid}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        // small delay so a tap on an option (a click) still lands before the list closes
+        onBlur={() => setTimeout(() => setOpen(false), 200)}
         onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
       />
       {open && shown.length > 0 && (
@@ -33,8 +34,8 @@ export function Suggest({ id, value, onChange, options, placeholder, testid, cla
           {shown.map((o) => (
             <li key={o.value} role="option" aria-selected={false}
               className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 px-3 py-2 text-[15px] text-[#2B1D0E] hover:bg-[#FEF3C7] active:bg-[#FEF3C7]"
-              // mousedown/pointerdown fire before blur, so the tap registers before the list closes
-              onPointerDown={(e) => { e.preventDefault(); onChange(o.value); setOpen(false); }}>
+              // select on click (not pointerdown) so starting a scroll with a finger never picks an item
+              onClick={() => { onChange(o.value); setOpen(false); }}>
               <span>{o.value}</span>{o.hint && <span className="shrink-0 text-xs text-[#7A6650]">{o.hint}</span>}
             </li>))}
         </ul>)}
