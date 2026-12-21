@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
-import { errMsg, SAMPLE, store, useSlow } from "@/lib/bz";
+import { errMsg, useSlow } from "@/lib/bz";
 import type { InvestBody, InvestResp } from "@/lib/bz2";
 import { inrFull, inrShort, pct } from "@/lib/format";
 import { Card, ErrorBox, Skel, SlowNotice } from "@/components/Layout";
@@ -22,12 +22,16 @@ const FIELDS: Field[] = [
   { k: "target_gross_yield_pct", label: "Target gross yield", step: 0.5, suffix: "%" },
 ];
 
+const PLACEHOLDER: Record<string, string> = {
+  price: "e.g. 7500000", down_payment_pct: "e.g. 20", loan_rate_pct: "e.g. 8.5", tenure_years: "e.g. 20", stamp_duty_pct: "e.g. 5", registration_pct: "e.g. 1",
+  monthly_rent: "e.g. 22000", annual_maintenance_pct: "e.g. 1", horizon_years: "e.g. 5", target_gross_yield_pct: "e.g. 3",
+};
+
 export default function Invest() {
-  const p = store.lastProperty() ?? SAMPLE;
   const [f, setF] = useState<Record<string, string>>({
-    price: String(p.asking_price), down_payment_pct: "20", loan_rate_pct: "8.5", tenure_years: "20", stamp_duty_pct: "5", registration_pct: "1",
-    monthly_rent: "", annual_maintenance_pct: "1", horizon_years: "5", target_gross_yield_pct: "3",
-    appreciation_conservative_pct: "2", appreciation_base_pct: "5", appreciation_optimistic_pct: "8",
+    price: "", down_payment_pct: "", loan_rate_pct: "", tenure_years: "", stamp_duty_pct: "", registration_pct: "",
+    monthly_rent: "", annual_maintenance_pct: "", horizon_years: "", target_gross_yield_pct: "",
+    appreciation_conservative_pct: "", appreciation_base_pct: "", appreciation_optimistic_pct: "",
   });
   const [body, setBody] = useState<InvestBody | null>(null);
   useEffect(() => {
@@ -51,14 +55,14 @@ export default function Invest() {
         <span className="bz-tab active inline-flex items-center" aria-selected="true" data-testid="invest-tab-calculator">Investment calculator</span>
       </div>
       <div><p className="bz-eyebrow">Investment calculator</p><h1 className="bz-h1">What this purchase costs you</h1>
-        <p className="bz-muted mt-1">Prefilled with the asking price of {p.locality ? `your last property` : "the sample property"}. Every input is an assumption you can change.</p></div>
+        <p className="bz-muted mt-1">Enter the property price. Any other field you leave blank uses the standard value shown in grey. Every input is an assumption you can change.</p></div>
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         <Card testid="invest-inputs-card" className="min-w-0">
           <h2 className="bz-h2">Your assumptions</h2>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {FIELDS.map((x) => (
               <label key={x.k} className={`bz-label ${x.k === "price" || x.k === "monthly_rent" ? "col-span-2" : ""}`}>{x.label}{x.suffix ? ` (${x.suffix})` : ""}
-                <input className="bz-input bz-num mt-1" type="number" inputMode="decimal" min={0} step={x.step} value={f[x.k]} onChange={set(x.k)} placeholder={x.k === "monthly_rent" ? "e.g. 22000" : undefined} data-testid={`invest-input-${x.k.replace(/_/g, "-")}`} />
+                <input className="bz-input bz-num mt-1" type="number" inputMode="decimal" min={0} step={x.step} value={f[x.k]} onChange={set(x.k)} placeholder={PLACEHOLDER[x.k]} data-testid={`invest-input-${x.k.replace(/_/g, "-")}`} />
                 {x.k === "price" && Number(f.price) > 0 && <span className="bz-muted bz-num mt-1 block text-xs normal-case">{inrShort(Number(f.price))}</span>}
               </label>))}
           </div>
@@ -84,7 +88,7 @@ export default function Invest() {
                   <thead><tr><th className="text-left">Scenario</th><th>Growth / yr (edit)</th><th>Value after period</th><th>Gain before loan interest</th><th>Return on price</th></tr></thead>
                   <tbody>{(["conservative", "base", "optimistic"] as const).map((s) => { const sc = r.scenarios[s]; const key = `appreciation_${s}_pct`; return (
                     <tr key={s}><td data-label="Scenario" className="font-medium capitalize">{s}</td>
-                      <td data-label="Growth / yr (edit)"><input className="bz-input bz-num w-20 text-center" type="number" step={0.5} value={f[key]} onChange={set(key)} aria-label={`${s} growth per year`} data-testid={`invest-growth-${s}`} /></td>
+                      <td data-label="Growth / yr (edit)"><input className="bz-input bz-num w-20 text-center" type="number" step={0.5} value={f[key]} onChange={set(key)} placeholder={String({ conservative: 2, base: 5, optimistic: 8 }[s])} aria-label={`${s} growth per year`} data-testid={`invest-growth-${s}`} /></td>
                       <td data-label="Value after period" className="bz-num text-center">{inrShort(sc.value_after_horizon)}</td>
                       <td data-label="Gain before loan interest" className={`bz-num text-center ${sc.net_gain_before_loan_interest < 0 ? "text-[#DC2626]" : "text-[#16A34A]"}`}>{inrShort(sc.net_gain_before_loan_interest)}</td>
                       <td data-label="Return on price" className="bz-num text-center">{pct(sc.roi_on_price_pct)}</td></tr>); })}</tbody>

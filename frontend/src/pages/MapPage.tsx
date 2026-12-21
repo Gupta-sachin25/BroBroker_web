@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, CircleMarker, Tooltip, useMap } from "
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { apiGet, apiPost } from "@/lib/api";
+import { Suggest } from "@/components/Suggest";
 import { cleanBody, errMsg, SAMPLE, store, useSlow, type PredictBody, type PredictResult } from "@/lib/bz";
 import type { Distribution } from "@/lib/bz2";
 import type { AmenitiesResp, HeatmapResp, LocalityScoreResp, PlaceKind } from "@/lib/bz3";
@@ -38,8 +39,8 @@ function Recenter({ at }: { at: [number, number] }) {
 export default function MapPage() {
   const nav = useNavigate();
   const [prop, setProp] = useState<PredictBody>(() => store.lastProperty() ?? SAMPLE);
-  const [cityInput, setCityInput] = useState(prop.city);
-  const [localityInput, setLocalityInput] = useState(() => titleCase(prop.locality));
+  const [cityInput, setCityInput] = useState("");
+  const [localityInput, setLocalityInput] = useState("");
   const [cityErr, setCityErr] = useState("");
   const { city, locality } = prop;
   const qs = `city=${encodeURIComponent(city)}&locality=${encodeURIComponent(locality)}`;
@@ -126,27 +127,27 @@ export default function MapPage() {
         <form onSubmit={handleCitySearch} className="flex flex-wrap items-end gap-3" data-testid="map-city-search-form">
           <div className="min-w-[200px] flex-1 sm:max-w-xs">
             <label className="bz-label" htmlFor="map-city-input">City</label>
-            <input id="map-city-input" list="map-city-list" className="bz-input" placeholder="Enter city name (e.g. Bangalore, Mumbai)"
-              value={cityInput} onChange={(e) => {
-                const val = e.target.value;
+            <Suggest id="map-city-input" className="bz-input" placeholder="Enter city name (e.g. Bangalore, Mumbai)"
+              options={(cities.data ?? []).slice(0, 80).map((c) => ({ value: c.city }))}
+              value={cityInput} onChange={(val) => {
                 setCityInput(val);
                 setCityErr("");
                 const exact = cities.data?.find((c) => c.city.toLowerCase() === val.trim().toLowerCase());
                 if (exact && exact.city !== city) void applyCity(exact.city);
-              }} data-testid="map-city-input" />
-            <datalist id="map-city-list">{cities.data?.slice(0, 80).map((c) => <option key={c.city} value={c.city} />)}</datalist>
+              }} testid="map-city-input" />
+            
           </div>
           <div className="min-w-[200px] flex-1 sm:max-w-xs">
             <label className="bz-label" htmlFor="map-locality-input">Locality</label>
-            <input id="map-locality-input" list="map-locality-list" className="bz-input" placeholder="Enter locality (e.g. Whitefield)"
-              value={localityInput} onChange={(e) => {
-                const val = e.target.value;
+            <Suggest id="map-locality-input" className="bz-input" placeholder="Enter locality (e.g. Whitefield)"
+              options={(locs.data ?? []).map((l) => ({ value: titleCase(l.locality), hint: `${l.listings} listings` }))}
+              value={localityInput} onChange={(val) => {
                 setLocalityInput(val);
                 setCityErr("");
                 const exactLoc = locs.data?.find((l) => l.locality.toLowerCase() === val.trim().toLowerCase());
                 if (exactLoc && (inputCity !== city || exactLoc.locality !== locality)) applyLocation(inputCity, exactLoc.locality);
-              }} data-testid="map-locality-input" />
-            <datalist id="map-locality-list">{locs.data?.map((l) => <option key={l.locality} value={titleCase(l.locality)}>{`${l.listings} listings`}</option>)}</datalist>
+              }} testid="map-locality-input" />
+            
           </div>
           <button type="submit" className="bz-btn bz-btn-ghost" data-testid="map-city-search-button">Search</button>
           {cityErr && <p className="w-full text-sm text-[#DC2626]" role="alert" data-testid="map-city-error">{cityErr}</p>}

@@ -6,17 +6,18 @@ import { apiGet, apiPost } from "@/lib/api";
 import { SAMPLE, authStore, cleanBody, downloadReport, errMsg, propKey, store, useAuth, useSlow,
   type ComparablesResp, type DistributionResp, type PredictBody, type PredictResult } from "@/lib/bz";
 import { inrShort, num, pct, ppsf, titleCase } from "@/lib/format";
+import { Suggest } from "@/components/Suggest";
 import { Card, ErrorBox, Skel, SlowNotice } from "@/components/Layout";
 import { CountUp } from "@/components/MotionPrimitives";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-interface FormState { city: string; locality: string; sqft: string; bhk: string; asking: string; budget: string; status: "resale" | "new" | "uc";
+interface FormState { city: string; locality: string; sqft: string; bhk: string; asking: string; budget: string; status: "resale" | "new" | "uc" | "";
   floor: string; total_floors: string; open_sides: string; hosp: string; park: string; planned: "None" | "Hospital" | "Park" | "Metro"; planned_km: string }
 
 const toForm = (p: Partial<PredictBody>): FormState => ({
-  city: p.city ?? "", locality: titleCase(p.locality ?? ""), sqft: p.sqft ? String(p.sqft) : "", bhk: p.bhk ? String(p.bhk) : "2",
+  city: p.city ?? "", locality: titleCase(p.locality ?? ""), sqft: p.sqft ? String(p.sqft) : "", bhk: p.bhk ? String(p.bhk) : "",
   asking: p.asking_price ? String(p.asking_price) : "", budget: p.budget ? String(p.budget) : "",
-  status: p.under_construction ? "uc" : p.resale === 0 ? "new" : "resale",
+  status: p.under_construction ? "uc" : p.resale === 0 ? "new" : p.city ? "resale" : "",
   floor: p.floor !== undefined ? String(p.floor) : "", total_floors: p.total_floors ? String(p.total_floors) : "", open_sides: p.open_sides ? String(p.open_sides) : "",
   hosp: p.nearest_hospital_km !== undefined ? String(p.nearest_hospital_km) : "", park: p.nearest_park_km !== undefined ? String(p.nearest_park_km) : "",
   planned: p.planned_development ?? "None", planned_km: p.planned_distance_km !== undefined ? String(p.planned_distance_km) : "",
@@ -41,7 +42,7 @@ export default function Valuation() {
   const nav = useNavigate();
   const { user } = useAuth();
   const st = (loc.state || {}) as { sample?: boolean; prefill?: Partial<PredictBody> };
-  const [f, setF] = useState<FormState>(() => toForm(st.sample ? SAMPLE : st.prefill ?? store.lastProperty() ?? {}));
+  const [f, setF] = useState<FormState>(() => toForm(st.sample ? SAMPLE : st.prefill ?? {}));
   const [body, setBody] = useState<PredictBody | null>(st.sample ? cleanBody(SAMPLE) : null);
   const [formErr, setFormErr] = useState("");
   const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -84,6 +85,8 @@ export default function Valuation() {
     setFormErr("");
     const b = toBody(f);
     if (!b.city || !b.locality) return setFormErr("City and locality are required.");
+    if (!f.bhk) return setFormErr("Choose the number of bedrooms.");
+    if (!f.status) return setFormErr("Choose the property status.");
     if (!(b.sqft > 100 && b.sqft < 20000)) return setFormErr("Area must be between 100 and 20,000 sq ft.");
     if (!(b.asking_price > 100000)) return setFormErr("Enter the asking price in rupees (more than ₹1 lakh).");
     if (b.floor !== undefined && b.total_floors !== undefined && b.floor > b.total_floors) return setFormErr("Floor cannot be higher than total floors.");
@@ -123,18 +126,16 @@ export default function Valuation() {
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="bz-h2">Property details</h2><p className="bz-muted text-sm">Required inputs for the estimate</p></div>
             <button type="button" className="bz-btn bz-btn-ghost text-sm" onClick={() => setF(toForm(SAMPLE))} data-testid="valuation-sample-button">Try a sample property</button></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Field id="v-city" label="City"><input id="v-city" list="v-city-list" className="bz-input" value={f.city} onChange={set("city")} data-testid="valuation-city-input" />
-              <datalist id="v-city-list">{cities.data?.slice(0, 80).map((c) => <option key={c.city} value={c.city} />)}</datalist></Field>
-            <Field id="v-loc" label="Locality"><input id="v-loc" list="v-loc-list" className="bz-input" value={f.locality} onChange={set("locality")} data-testid="valuation-locality-input" />
-              <datalist id="v-loc-list">{locs.data?.map((l) => <option key={l.locality} value={titleCase(l.locality)}>{`${l.listings} listings`}</option>)}</datalist></Field>
+            <Field id="v-city" label="City"><Suggest id="v-city" placeholder="e.g. Bangalore" options={(cities.data ?? []).slice(0, 80).map((c) => ({ value: c.city }))} value={f.city} onChange={(v) => setF((s) => ({ ...s, city: v }))} testid="valuation-city-input" /></Field>
+            <Field id="v-loc" label="Locality"><Suggest id="v-loc" placeholder="e.g. Whitefield" options={(locs.data ?? []).map((l) => ({ value: titleCase(l.locality), hint: `${l.listings} listings` }))} value={f.locality} onChange={(v) => setF((s) => ({ ...s, locality: v }))} testid="valuation-locality-input" /></Field>
             <Field id="v-type" label="Property type"><select id="v-type" className="bz-input" data-testid="valuation-type-select"><option>Apartment / flat</option></select></Field>
-            <Field id="v-sqft" label="Area (sq ft)"><input id="v-sqft" inputMode="numeric" className="bz-input bz-num" value={f.sqft} onChange={set("sqft")} data-testid="valuation-sqft-input" /></Field>
-            <Field id="v-bhk" label="Bedrooms"><select id="v-bhk" className="bz-input" value={f.bhk} onChange={set("bhk")} data-testid="valuation-bhk-select">{[1, 2, 3, 4, 5, 6].map((b) => <option key={b} value={b}>{b} BHK</option>)}</select></Field>
+            <Field id="v-sqft" label="Area (sq ft)"><input id="v-sqft" placeholder="e.g. 1200" inputMode="numeric" className="bz-input bz-num" value={f.sqft} onChange={set("sqft")} data-testid="valuation-sqft-input" /></Field>
+            <Field id="v-bhk" label="Bedrooms"><select id="v-bhk" className="bz-input" value={f.bhk} onChange={set("bhk")} data-testid="valuation-bhk-select"><option value="" disabled>Select bedrooms</option>{[1, 2, 3, 4, 5, 6].map((b) => <option key={b} value={b}>{b} BHK</option>)}</select></Field>
             <Field id="v-status" label="Property status"><select id="v-status" className="bz-input" value={f.status} onChange={set("status")} data-testid="valuation-status-select">
-              <option value="resale">Resale</option><option value="new">New (ready)</option><option value="uc">Under construction</option></select></Field>
-            <Field id="v-ask" label="Asking price (₹)"><input id="v-ask" inputMode="numeric" className="bz-input bz-num" value={f.asking} onChange={set("asking")} data-testid="valuation-asking-input" />
+              <option value="" disabled>Select status</option><option value="resale">Resale</option><option value="new">New (ready)</option><option value="uc">Under construction</option></select></Field>
+            <Field id="v-ask" label="Asking price (₹)"><input id="v-ask" placeholder="e.g. 7500000" inputMode="numeric" className="bz-input bz-num" value={f.asking} onChange={set("asking")} data-testid="valuation-asking-input" />
               {f.asking && <p className="bz-muted bz-num mt-1 text-xs">{inrShort(Number(f.asking))}</p>}</Field>
-            <Field id="v-budget" label="Your budget (₹, optional)"><input id="v-budget" inputMode="numeric" className="bz-input bz-num" value={f.budget} onChange={set("budget")} data-testid="valuation-budget-input" />
+            <Field id="v-budget" label="Your budget (₹, optional)"><input id="v-budget" placeholder="e.g. 8000000" inputMode="numeric" className="bz-input bz-num" value={f.budget} onChange={set("budget")} data-testid="valuation-budget-input" />
               {f.budget && <p className="bz-muted bz-num mt-1 text-xs">{inrShort(Number(f.budget))}</p>}</Field>
           </div>
           {formErr && <div className="mt-3"><ErrorBox msg={formErr} testid="valuation-form-error" /></div>}
@@ -145,13 +146,13 @@ export default function Valuation() {
           <p className="bz-muted text-sm">These are assumptions, not learned model effects.</p>
           <span className="bz-badge bz-amber mt-2">Assumptions labelled separately</span>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <Field id="v-floor" label="Floor"><input id="v-floor" inputMode="numeric" className="bz-input bz-num" value={f.floor} onChange={setOpt("floor")} data-testid="valuation-floor-input" /></Field>
-            <Field id="v-tf" label="Total floors"><input id="v-tf" inputMode="numeric" className="bz-input bz-num" value={f.total_floors} onChange={setOpt("total_floors")} data-testid="valuation-total-floors-input" /></Field>
+            <Field id="v-floor" label="Floor"><input id="v-floor" placeholder="e.g. 8" inputMode="numeric" className="bz-input bz-num" value={f.floor} onChange={setOpt("floor")} data-testid="valuation-floor-input" /></Field>
+            <Field id="v-tf" label="Total floors"><input id="v-tf" placeholder="e.g. 15" inputMode="numeric" className="bz-input bz-num" value={f.total_floors} onChange={setOpt("total_floors")} data-testid="valuation-total-floors-input" /></Field>
             <Field id="v-os" label="Open sides"><select id="v-os" className="bz-input" value={f.open_sides} onChange={setOpt("open_sides")} data-testid="valuation-open-sides-select"><option value="">Not set</option>{[1, 2, 3, 4].map((x) => <option key={x}>{x}</option>)}</select></Field>
-            <Field id="v-h" label="Hospital (km)"><input id="v-h" inputMode="decimal" className="bz-input bz-num" value={f.hosp} onChange={setOpt("hosp")} data-testid="valuation-hospital-input" /></Field>
-            <Field id="v-p" label="Park (km)"><input id="v-p" inputMode="decimal" className="bz-input bz-num" value={f.park} onChange={setOpt("park")} data-testid="valuation-park-input" /></Field>
+            <Field id="v-h" label="Hospital (km)"><input id="v-h" placeholder="e.g. 0.8" inputMode="decimal" className="bz-input bz-num" value={f.hosp} onChange={setOpt("hosp")} data-testid="valuation-hospital-input" /></Field>
+            <Field id="v-p" label="Park (km)"><input id="v-p" placeholder="e.g. 0.5" inputMode="decimal" className="bz-input bz-num" value={f.park} onChange={setOpt("park")} data-testid="valuation-park-input" /></Field>
             <Field id="v-pd" label="Planned development"><select id="v-pd" className="bz-input" value={f.planned} onChange={setOpt("planned")} data-testid="valuation-planned-select">{["None", "Metro", "Hospital", "Park"].map((x) => <option key={x}>{x}</option>)}</select></Field>
-            {f.planned !== "None" && <Field id="v-pk" label="Planned distance (km)"><input id="v-pk" inputMode="decimal" className="bz-input bz-num" value={f.planned_km} onChange={setOpt("planned_km")} data-testid="valuation-planned-distance-input" /></Field>}
+            {f.planned !== "None" && <Field id="v-pk" label="Planned distance (km)"><input id="v-pk" placeholder="e.g. 1.5" inputMode="decimal" className="bz-input bz-num" value={f.planned_km} onChange={setOpt("planned_km")} data-testid="valuation-planned-distance-input" /></Field>}
           </div>
         </Card>
       </form>
