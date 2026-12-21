@@ -83,11 +83,11 @@ export default function Invest() {
                 <table className="bz-table w-full text-sm" data-testid="invest-scenarios-table">
                   <thead><tr><th className="text-left">Scenario</th><th>Growth / yr (edit)</th><th>Value after period</th><th>Gain before loan interest</th><th>Return on price</th></tr></thead>
                   <tbody>{(["conservative", "base", "optimistic"] as const).map((s) => { const sc = r.scenarios[s]; const key = `appreciation_${s}_pct`; return (
-                    <tr key={s}><td className="font-medium capitalize">{s}</td>
-                      <td><input className="bz-input bz-num w-20 text-center" type="number" step={0.5} value={f[key]} onChange={set(key)} aria-label={`${s} growth per year`} data-testid={`invest-growth-${s}`} /></td>
-                      <td className="bz-num text-center">{inrShort(sc.value_after_horizon)}</td>
-                      <td className={`bz-num text-center ${sc.net_gain_before_loan_interest < 0 ? "text-[#DC2626]" : "text-[#16A34A]"}`}>{inrShort(sc.net_gain_before_loan_interest)}</td>
-                      <td className="bz-num text-center">{pct(sc.roi_on_price_pct)}</td></tr>); })}</tbody>
+                    <tr key={s}><td data-label="Scenario" className="font-medium capitalize">{s}</td>
+                      <td data-label="Growth / yr (edit)"><input className="bz-input bz-num w-20 text-center" type="number" step={0.5} value={f[key]} onChange={set(key)} aria-label={`${s} growth per year`} data-testid={`invest-growth-${s}`} /></td>
+                      <td data-label="Value after period" className="bz-num text-center">{inrShort(sc.value_after_horizon)}</td>
+                      <td data-label="Gain before loan interest" className={`bz-num text-center ${sc.net_gain_before_loan_interest < 0 ? "text-[#DC2626]" : "text-[#16A34A]"}`}>{inrShort(sc.net_gain_before_loan_interest)}</td>
+                      <td data-label="Return on price" className="bz-num text-center">{pct(sc.roi_on_price_pct)}</td></tr>); })}</tbody>
                 </table>
               </div>
               <p className="bz-muted mt-3 text-xs">{r.note}</p>

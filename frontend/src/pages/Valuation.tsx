@@ -241,8 +241,8 @@ export default function Valuation() {
                     <thead><tr><th>Locality</th><th>Area</th><th>BHK</th><th>Price</th><th>₹ / sq ft</th><th>Why similar</th></tr></thead>
                     <tbody>{comps.data?.comparables.map((c, i) => (
                       <tr key={i} className="bz-rise" style={{ animationDelay: `${Math.min(i, 7) * 45}ms` }}>
-                        <td className="font-medium">{titleCase(c.locality)}</td><td className="bz-num">{num(c.sqft)}</td><td className="bz-num">{c.bhk}</td>
-                        <td className="bz-num">{inrShort(c.price)} <span className="bz-badge bz-info ml-1">Asking price</span></td><td className="bz-num">{num(c.price_per_sqft)}</td><td className="bz-muted text-xs">{c.why_similar}</td></tr>))}</tbody>
+                        <td data-label="Locality" className="font-medium">{titleCase(c.locality)}</td><td data-label="Area" className="bz-num">{num(c.sqft)}</td><td data-label="BHK" className="bz-num">{c.bhk}</td>
+                        <td data-label="Price" className="bz-num">{inrShort(c.price)} <span className="bz-badge bz-info ml-1">Asking price</span></td><td data-label="₹ / sq ft" className="bz-num">{num(c.price_per_sqft)}</td><td data-label="Why similar" className="bz-muted text-xs">{c.why_similar}</td></tr>))}</tbody>
                   </table></div>)}
               </Card>
               <Card testid="valuation-why-card">

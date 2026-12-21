@@ -475,3 +475,57 @@ html[data-tab-hidden="true"] .bz-ambient {
   }
   .bz-card:hover, .bz-btn-primary:hover { transform: none !important; }
 }
+
+/* ---------- Mobile responsiveness (layout-only; no theme changes) ---------- */
+@media (max-width: 1023px) {
+  /* Let grid cards shrink to the screen instead of growing to their widest content */
+  .grid > *, .flex > .min-w-0 { min-width: 0; }
+  main img, main video, main canvas { max-width: 100%; }
+}
+
+@media (max-width: 639px) {
+  .bz-wrap { padding: 0 14px; }
+  .bz-card { padding: 16px; border-radius: 18px; }
+  main { overflow-wrap: anywhere; }
+  .bz-btn { white-space: normal; text-align: center; }
+  .bz-badge { white-space: normal; max-width: 100%; }
+
+  /* Tables with data-label turn into stacked cards: every value visible, no sideways scrolling */
+  .bz-table:has(td[data-label]) { display: block; }
+  .bz-table:has(td[data-label]) thead { display: none; }
+  .bz-table:has(td[data-label]) tbody { display: block; }
+  .bz-table:has(td[data-label]) tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    border: 1px solid #F0DCC0;
+    border-radius: 14px;
+  }
+  .bz-table:has(td[data-label]) td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed #F2E6D4;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow-wrap: normal;
+    flex-wrap: wrap;
+  }
+  .bz-table:has(td[data-label]) td:last-child { border-bottom: 0; }
+  .bz-table:has(td[data-label]) td::before {
+    content: attr(data-label);
+    flex: 0 0 38%;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7A6650;
+  }
+
+  /* Tables without labels (heatmap) just get tighter cells and wrapping text */
+  .bz-table:not(:has(td[data-label])) th, .bz-table:not(:has(td[data-label])) td { padding: 8px 6px; }
+  .bz-table:not(:has(td[data-label])) td { white-space: normal !important; }
+}
